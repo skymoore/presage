@@ -327,10 +327,12 @@ impl PreKeysStore for SqliteProtocolStore {
     }
 
     async fn last_prekey_rotation(&self) -> Result<Option<DateTime<Utc>>, SignalProtocolError> {
-        query_scalar!(
+        // Not `query_scalar!`: its DATETIME column type is `time::OffsetDateTime` whenever
+        // another crate in the build enables sqlx's `time` feature next to `chrono`.
+        query_scalar::<_, Option<chrono::NaiveDateTime>>(
             "SELECT last_pre_key_rotation_at FROM pre_key_metadata WHERE identity = ?",
-            self.identity
         )
+        .bind(self.identity)
         .fetch_one(&self.store.db)
         .await
         .into_protocol_error()
